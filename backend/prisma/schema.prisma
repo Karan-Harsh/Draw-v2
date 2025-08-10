@@ -14,13 +14,14 @@ model User {
   avatarUrl  String?
   createdAt  DateTime @default(now())
   boards     Board[]  @relation("UserBoards")
+  accesses   BoardAccess[]
 }
 
 model Board {
   id          String   @id
   name        String   @default("Untitled Board")
   creatorId   String?
-  creator     User?    @relation(fields: [creatorId], references: [id])
+  creator     User?    @relation("UserBoards", fields: [creatorId], references: [id])
   isPublic    Boolean  @default(true)
   canvasData  Json?
   createdAt   DateTime @default(now())

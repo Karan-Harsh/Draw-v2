@@ -1,6 +1,7 @@
 "use client"
 import { Rnd } from 'react-rnd'
 import { useEffect, useState } from 'react'
+import { useSocket } from '../lib/socket'
 
 export interface StickyNoteData {
   id: string
@@ -20,6 +21,7 @@ const colorMap: Record<StickyNoteData['color'], string> = {
 }
 
 export default function StickyNote({ note, onChange }: { note: StickyNoteData; onChange: (n: StickyNoteData) => void }) {
+  const { socket } = useSocket()
   const [value, setValue] = useState(note.text)
   useEffect(() => setValue(note.text), [note.text])
 
@@ -27,8 +29,16 @@ export default function StickyNote({ note, onChange }: { note: StickyNoteData; o
     <Rnd
       size={{ width: note.width, height: note.height }}
       position={{ x: note.x, y: note.y }}
-      onDragStop={(_e, d) => onChange({ ...note, x: d.x, y: d.y })}
-      onResizeStop={(_e, _dir, ref, _delta, position) => onChange({ ...note, width: ref.offsetWidth, height: ref.offsetHeight, ...position })}
+      onDragStop={(_e, d) => {
+        const updated = { ...note, x: d.x, y: d.y }
+        onChange(updated)
+        socket?.emit('note:update', updated)
+      }}
+      onResizeStop={(_e, _dir, ref, _delta, position) => {
+        const updated = { ...note, width: ref.offsetWidth, height: ref.offsetHeight, ...position }
+        onChange(updated)
+        socket?.emit('note:update', updated)
+      }}
       bounds="parent"
     >
       <div className="rounded-lg p-2" style={{ background: colorMap[note.color] }}>
@@ -36,7 +46,7 @@ export default function StickyNote({ note, onChange }: { note: StickyNoteData; o
           className="w-full h-full bg-transparent outline-none resize-none"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          onBlur={() => onChange({ ...note, text: value })}
+          onBlur={() => { const updated = { ...note, text: value }; onChange(updated); socket?.emit('note:update', updated) }}
         />
       </div>
     </Rnd>
